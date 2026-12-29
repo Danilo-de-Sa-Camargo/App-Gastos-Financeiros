@@ -1,0 +1,104 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGEM: app-gastos-financeiros
+
+jobs:
+  testes:
+    name: 1. Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Roda os testes (mínimo de 90% de cobertura)
+        run: npm run test:cobertura
+
+  sonar:
+    name: 2. Qualidade (SonarQube Cloud)
+    needs: testes
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Gera o relatório de cobertura
+        run: npm run test:cobertura
+      - name: Analisa o código e espera o Quality Gate
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        with:
+          args: -Dsonar.qualitygate.wait=true
+      - name: Avisa que a análise foi pulada
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::SONAR_TOKEN não configurado. A análise do SonarQube foi pulada."
+
+  docker:
+    name: 3. Imagem Docker
+    needs: testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Constrói a imagem
+        run: docker build -t "$IMAGEM" .
+      - name: Sobe o container e confere se responde
+        run: |
+          docker run -d --name app -p 8080:8080 "$IMAGEM"
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health.json
+          curl --fail --silent --show-error --output /dev/null http://localhost:8080/
+      - name: Publica no GitHub Container Registry
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          destino="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in latest "$GITHUB_SHA"; do
+            docker tag "$IMAGEM" "$destino:$tag"
+            docker push "$destino:$tag"
+          done
+
+  deploy:
+    name: 4. Deploy (GitHub Pages)
+    needs: [testes, sonar, docker]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Grava a versão publicada
+        run: echo "{\"status\":\"ok\",\"versao\":\"${GITHUB_SHA::7}\"}" > src/health.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: src
+      - id: pages
+        uses: actions/deploy-pages@v5

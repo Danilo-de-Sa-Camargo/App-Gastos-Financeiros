@@ -1,0 +1,31 @@
+name: Health check
+
+on:
+  schedule:
+    - cron: "7,37 * * * *" # a cada 30 minutos
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Endereço para testar (deixe vazio para o app; use um errado para simular queda)
+        required: false
+
+permissions: {}
+
+jobs:
+  verificar:
+    name: App está de pé?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visita o app e confere a resposta
+        env:
+          URL_MANUAL: ${{ inputs.url }}
+        run: |
+          dono="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          url="${URL_MANUAL:-https://${dono}.github.io/${repo}/health.json}"
+          echo "Verificando $url"
+          resposta=$(curl --fail --silent --show-error --location --max-time 10 --retry 3 --retry-delay 5 --retry-all-errors "$url")
+          echo "$resposta"
+          echo "$resposta" | grep -q '"status":"ok"'
+          echo "### ✅ App no ar" >> "$GITHUB_STEP_SUMMARY"

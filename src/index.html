@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Anote gastos, parcelas e dinheiro emprestado direto do celular.">
+  <title>Gastos Financeiros</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Gastos Financeiros</h1>
+    <span class="status">Salvo só neste aparelho</span>
+  </header>
+
+  <form class="card" id="form" autocomplete="off">
+    <fieldset class="seg">
+      <legend class="sr">Tipo de gasto</legend>
+      <button type="button" id="tGasto" aria-pressed="true">Gasto do dia</button>
+      <button type="button" id="tFixo" aria-pressed="false">Fixo todo mês</button>
+    </fieldset>
+    <div class="amount"><span aria-hidden="true">R$</span><input id="valor" inputmode="decimal" placeholder="0,00" aria-label="Valor em reais"></div>
+    <fieldset class="cats">
+      <legend class="label">Categoria</legend>
+      <div class="chips" id="chips"></div>
+    </fieldset>
+    <div class="row" id="rowDia">
+      <input class="in" id="desc" placeholder="O que foi? (opcional)" maxlength="60" aria-label="Descrição">
+      <input class="in" id="data" type="date" aria-label="Data">
+    </div>
+    <div class="col" id="rowFixo" hidden>
+      <input class="in" id="descF" placeholder="Nome (ex.: Academia)" maxlength="60" aria-label="Nome do gasto fixo">
+      <div class="row">
+        <label class="field" for="inicioF"><span>1ª fatura</span><input class="in" id="inicioF" type="month"></label>
+        <label class="field" for="parcF"><span>Nº de parcelas</span><input class="in" id="parcF" type="number" min="2" max="120" inputmode="numeric" placeholder="vazio = sem fim"></label>
+      </div>
+    </div>
+    <button class="btn" id="salvar" type="submit" disabled>Anotar gasto</button>
+    <button class="btn ghost" id="cancelEd" type="button" hidden>Cancelar edição</button>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+
+  <section class="month" aria-label="Fatura">
+    <button class="icon" id="prev" type="button" aria-label="Fatura anterior">‹</button>
+    <div class="mcenter">
+      <span class="monthname" id="mes"></span>
+      <small class="num" id="periodo"></small>
+      <label class="fech" for="fechDia">Fecha dia <input class="in num" id="fechDia" type="number" min="1" max="31" inputmode="numeric"></label>
+    </div>
+    <button class="icon" id="next" type="button" aria-label="Próxima fatura">›</button>
+  </section>
+
+  <section class="total" aria-label="Total da fatura">
+    <small>Total desta fatura</small>
+    <strong class="num" id="total"></strong>
+    <div class="split"><span>Fixos <b class="num" id="tFixos"></b></span><span>Dia a dia <b class="num" id="tDia"></b></span></div>
+  </section>
+
+  <section class="bars" id="bars" aria-label="Gastos por categoria"></section>
+
+  <section>
+    <h2>Fixos desta fatura</h2>
+    <div class="list" id="listFixos"></div>
+  </section>
+
+  <section>
+    <h2>Gastos do dia a dia</h2>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section>
+    <div class="hd"><h2>Me devem</h2><span class="num" id="cDevem"></span></div>
+    <div class="loans" id="loans"></div>
+  </section>
+
+  <details class="card">
+    <summary>Anotar dinheiro emprestado</summary>
+    <form class="col" id="formEmp" autocomplete="off">
+      <input class="in" id="ePessoa" placeholder="Quem te deve?" maxlength="40" aria-label="Pessoa">
+      <input class="in" id="eDesc" placeholder="Do que é? (ex.: Ingressos)" maxlength="60" aria-label="Descrição do empréstimo">
+      <div class="row">
+        <label class="field" for="eTotal"><span>Valor total</span><input class="in" id="eTotal" inputmode="decimal" placeholder="0,00"></label>
+        <label class="field" for="eParc"><span>Em quantas vezes</span><input class="in" id="eParc" type="number" min="1" max="120" inputmode="numeric" value="1"></label>
+      </div>
+      <label class="field" for="eInicio"><span>Mês da 1ª parcela</span><input class="in" id="eInicio" type="month"></label>
+      <button class="btn" type="submit">Anotar empréstimo</button>
+      <p class="msg" id="msgEmp" role="status"></p>
+    </form>
+  </details>
+
+  <p class="sample" id="sample" hidden>Os itens acima são exemplos. Somem quando você anotar o primeiro.</p>
+</main>
+</body>
+</html>

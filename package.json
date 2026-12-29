@@ -1,0 +1,12 @@
+{
+  "name": "app-gastos-financeiros",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Controle de gastos pessoal com pipeline de CI/CD",
+  "type": "module",
+  "engines": { "node": ">=22.8" },
+  "scripts": {
+    "test": "node --test",
+    "test:cobertura": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-lines=90 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+  }
+}
