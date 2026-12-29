@@ -45,7 +45,7 @@ jobs:
         run: npm run test:cobertura
       - name: Analisa o código e espera o Quality Gate
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         with:
           args: -Dsonar.qualitygate.wait=true
       - name: Avisa que a análise foi pulada
