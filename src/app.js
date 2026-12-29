@@ -6,6 +6,8 @@ import {
 } from "./regras.js";
 
 const CHAVE = "app-gastos-financeiros";
+// O app abre zerado. Com ?exemplo no endereço, mostra dados fictícios para demonstração.
+const MODO_EXEMPLO = new URLSearchParams(location.search).has("exemplo");
 const $ = (id) => document.getElementById(id);
 
 let estado = carregar();
@@ -94,7 +96,7 @@ function linha(item, detalhe, etiqueta, acoes) {
 
 // ---------- Desenho ----------
 function desenhar() {
-  const exemplo = estado.itens.length === 0;
+  const exemplo = MODO_EXEMPLO && estado.itens.length === 0;
   const itens = exemplo ? dadosDeExemplo(dataISO(), estado.cfg) : estado.itens;
   const resumo = resumoDaFatura(itens, fatura, estado.cfg);
   const periodo = periodoDaFatura(fatura, estado.cfg);

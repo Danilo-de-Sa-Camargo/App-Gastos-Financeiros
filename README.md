@@ -7,7 +7,7 @@ App web para anotar gastos, parcelas e dinheiro emprestado pelo celular. A cada 
 
 **App no ar:** https://danilo-de-sa-camargo.github.io/App-Gastos-Financeiros/
 
-Os dados ficam só no navegador de quem usa. Os itens que aparecem no primeiro acesso são fictícios.
+Os dados ficam só no navegador de quem usa. O app abre zerado. Para ver com dados fictícios, use https://danilo-de-sa-camargo.github.io/App-Gastos-Financeiros/?exemplo
 
 ## Pipeline
 

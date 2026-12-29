@@ -128,7 +128,7 @@ export function resumoDaFatura(itens, fatura, cfg) {
   return { gastos, fixos, totalFixos, totalDia, total, categorias };
 }
 
-/** Dados fictícios mostrados enquanto a pessoa ainda não anotou nada. */
+/** Dados fictícios da demonstração (endereço com ?exemplo). */
 export function dadosDeExemplo(hoje, cfg) {
   const fatura = faturaDe(hoje, cfg);
   return [
