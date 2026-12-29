@@ -22,7 +22,7 @@
     const botao = document.getElementById("tema");
     const escrever = () => {
       const outro = raiz.dataset.tema === "claro" ? "Escuro" : "Claro";
-      botao.textContent = outro;
+      document.getElementById("temaTexto").textContent = outro;
       botao.title = `Mudar para o modo ${outro.toLowerCase()}`;
     };
     escrever();
