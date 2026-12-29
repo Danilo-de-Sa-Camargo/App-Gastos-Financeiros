@@ -95,7 +95,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Grava a versão publicada
-        run: echo "{\"status\":\"ok\",\"versao\":\"${GITHUB_SHA::7}\"}" > src/health.json
+        run: |
+          v="${GITHUB_SHA::7}"
+          echo "{\"status\":\"ok\",\"versao\":\"$v\"}" > src/health.json
+          # A versão no endereço faz o navegador buscar os arquivos novos em vez da cópia guardada
+          sed -i -E "s/(styles\.css|app\.js|tema\.js)\"/\1?v=$v\"/" src/index.html
+          sed -i "s/regras\.js\"/regras.js?v=$v\"/" src/app.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
