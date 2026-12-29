@@ -33,7 +33,7 @@ jobs:
     needs: testes
     runs-on: ubuntu-latest
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_TOKEN: ${{ secrets.SONARTOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,7 +50,7 @@ jobs:
           args: -Dsonar.qualitygate.wait=true
       - name: Avisa que a análise foi pulada
         if: env.SONAR_TOKEN == ''
-        run: echo "::warning::SONAR_TOKEN não configurado. A análise do SonarQube foi pulada."
+        run: echo "::warning::Secret SONARTOKEN não configurado. A análise do SonarQube foi pulada."
 
   docker:
     name: 3. Imagem Docker
