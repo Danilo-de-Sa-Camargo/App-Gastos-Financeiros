@@ -148,3 +148,60 @@ export function dadosDeExemplo(hoje, cfg) {
     },
   ];
 }
+
+// ---------- Backup ----------
+const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DIA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const positivo = (n) => Number.isFinite(n) && n > 0;
+const inteiroPositivo = (n) => Number.isInteger(n) && n > 0;
+const texto = (t) => (typeof t === "string" ? t : "");
+
+/** Confere um item do backup e copia só os campos conhecidos. Devolve null se for inválido. */
+function lerItem(i) {
+  if (!i || typeof i.id !== "string" || !i.id) return null;
+  const base = { id: i.id, ts: Number.isFinite(i.ts) ? i.ts : 0, tipo: i.tipo, desc: texto(i.desc) };
+  if (i.tipo === "gasto" && positivo(i.valor) && DIA.test(i.data)) {
+    return { ...base, valor: i.valor, cat: categoriaDe(i.cat).id, data: i.data };
+  }
+  if (i.tipo === "fixo" && positivo(i.valor) && MES.test(i.inicio) && (!i.fim || MES.test(i.fim))) {
+    const fixo = { ...base, valor: i.valor, cat: categoriaDe(i.cat).id, inicio: i.inicio, fim: i.fim || null };
+    return inteiroPositivo(i.parcelas) ? { ...fixo, parcelas: i.parcelas } : fixo;
+  }
+  if (i.tipo === "emprestimo" && positivo(i.total) && inteiroPositivo(i.parcelas) && MES.test(i.inicio)) {
+    const recebidas = Array.isArray(i.recebidas) ? i.recebidas.filter((m) => MES.test(m)) : [];
+    return { ...base, pessoa: texto(i.pessoa), total: i.total, parcelas: i.parcelas, inicio: i.inicio, recebidas };
+  }
+  return null;
+}
+
+const diaValido = (d) => Number.isInteger(d) && d >= 1 && d <= 31;
+
+export const gerarBackup = (estado) =>
+  JSON.stringify({ app: "app-gastos-financeiros", versao: 1, ...estado }, null, 2);
+
+/** Lê o texto de um backup. Lança erro se não for um arquivo deste app. */
+export function lerBackup(conteudo) {
+  const dados = JSON.parse(conteudo);
+  if (dados?.app !== "app-gastos-financeiros" || !Array.isArray(dados.itens)) {
+    throw new Error("Este arquivo não é um backup do app.");
+  }
+  const itens = dados.itens.map(lerItem).filter(Boolean);
+  const fechamento = Object.fromEntries(
+    Object.entries(dados.cfg?.fechamento ?? {}).filter(([mes, dia]) => MES.test(mes) && diaValido(dia)),
+  );
+  const cfg = { fechamento };
+  if (diaValido(dados.cfg?.padrao)) cfg.padrao = dados.cfg.padrao;
+  return { itens, cfg, ignorados: dados.itens.length - itens.length };
+}
+
+/** Junta o backup ao que já existe. Item com o mesmo id é substituído, então importar duas vezes não duplica. */
+export function juntarBackup(estado, backup) {
+  const novos = new Set(backup.itens.map((i) => i.id));
+  return {
+    itens: [...estado.itens.filter((i) => !novos.has(i.id)), ...backup.itens],
+    cfg: {
+      ...estado.cfg, ...backup.cfg,
+      fechamento: { ...estado.cfg.fechamento, ...backup.cfg.fechamento },
+    },
+  };
+}

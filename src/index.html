@@ -103,6 +103,15 @@
     </form>
   </details>
 
+  <details class="card">
+    <summary>Backup</summary>
+    <div class="col">
+      <button class="btn ghost" id="exportar" type="button">Salvar backup em arquivo</button>
+      <label class="field" for="importar"><span>Trazer gastos de um backup</span><input class="in" id="importar" type="file" accept=".json,application/json"></label>
+      <p class="msg" id="msgBackup" role="status"></p>
+    </div>
+  </details>
+
   <p class="sample" id="sample" hidden>Os itens acima são exemplos. Somem quando você anotar o primeiro.</p>
 </main>
 </body>

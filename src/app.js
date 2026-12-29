@@ -1,7 +1,8 @@
 // Tela do app: lê os campos, guarda no aparelho e desenha. As contas ficam em regras.js.
 import {
   CATEGORIAS, arredondar, categoriaDe, dadosDeExemplo, dataISO, diaFechamento, fixoAtivo,
-  faturaDe, formatarBRL, indiceMes, lerValor, numeroDaParcela, periodoDaFatura,
+  faturaDe, formatarBRL, gerarBackup, indiceMes, juntarBackup, lerBackup, lerValor,
+  numeroDaParcela, periodoDaFatura,
   resumoDaFatura, situacaoEmprestimo, somarMeses,
 } from "./regras.js";
 
@@ -331,6 +332,41 @@ $("formEmp").addEventListener("submit", (ev) => {
   $("formEmp").reset();
   $("eInicio").value = dataISO().slice(0, 7);
   $("msgEmp").textContent = `Anotado: ${pessoa} te deve ${formatarBRL(total)}.`;
+});
+
+$("exportar").addEventListener("click", async () => {
+  const nome = `gastos-${dataISO()}.json`;
+  const arquivo = new File([gerarBackup(estado)], nome, { type: "application/json" });
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    try {
+      await navigator.share({ files: [arquivo] });
+    } catch {
+      // A pessoa fechou a janela de compartilhar.
+    }
+    return;
+  }
+  const link = criar("a");
+  link.href = URL.createObjectURL(arquivo);
+  link.download = nome;
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+
+$("importar").addEventListener("change", async (ev) => {
+  const [arquivo] = ev.target.files;
+  if (!arquivo) return;
+  try {
+    const backup = lerBackup(await arquivo.text());
+    if (guardar(juntarBackup(estado, backup))) {
+      fatura = faturaDe(dataISO(), estado.cfg);
+      desenhar();
+      const aviso = backup.ignorados ? ` ${backup.ignorados} inválidos ficaram de fora.` : "";
+      $("msgBackup").textContent = `${backup.itens.length} itens importados.${aviso}`;
+    }
+  } catch {
+    $("msgBackup").textContent = "Não deu para importar. Escolha um backup deste app.";
+  }
+  ev.target.value = "";
 });
 
 $("eInicio").value = dataISO().slice(0, 7);

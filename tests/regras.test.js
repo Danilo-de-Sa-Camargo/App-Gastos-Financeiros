@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   arredondar, categoriaDe, dadosDeExemplo, dataISO, diaFechamento, faturaDe, fixoAtivo,
-  formatarBRL, lerValor, numeroDaParcela, periodoDaFatura, resumoDaFatura, situacaoEmprestimo,
+  formatarBRL, gerarBackup, juntarBackup, lerBackup, lerValor, numeroDaParcela, periodoDaFatura, resumoDaFatura, situacaoEmprestimo,
   somarMeses, ultimoDiaDoMes,
 } from "../src/regras.js";
 
@@ -128,5 +128,41 @@ describe("resumo da fatura", () => {
       assert.equal(r.gastos.length, 2);
       assert.equal(r.fixos.length, 2);
     }
+  });
+});
+
+describe("backup", () => {
+  const itens = [
+    { id: "a", ts: 1, tipo: "gasto", desc: "Pão", valor: 8, cat: "mercado", data: "2026-12-01" },
+    { id: "b", ts: 2, tipo: "fixo", desc: "TV", valor: 50, cat: "lazer", inicio: "2026-01", fim: null },
+    { id: "c", ts: 3, tipo: "fixo", desc: "Mesa", valor: 90, cat: "compras", inicio: "2026-11", fim: "2027-01", parcelas: 3 },
+    { id: "d", ts: 4, tipo: "emprestimo", desc: "Show", pessoa: "Ana", total: 100, parcelas: 2, inicio: "2026-12", recebidas: ["2026-12"] },
+  ];
+  const estado = { itens, cfg: { padrao: 24, fechamento: { "2026-11": 23 } } };
+
+  it("exporta e importa sem perder nada", () => {
+    const lido = lerBackup(gerarBackup(estado));
+    assert.deepEqual(lido, { ...estado, ignorados: 0 });
+  });
+
+  it("deixa itens inválidos de fora e avisa quantos", () => {
+    const ruins = [null, { id: "x", tipo: "gasto", valor: -1, data: "2026-12-01" }, { id: "y", tipo: "outro" }];
+    const lido = lerBackup(gerarBackup({ itens: [...itens, ...ruins], cfg: { padrao: 99 } }));
+    assert.equal(lido.itens.length, 4);
+    assert.equal(lido.ignorados, 3);
+    assert.equal(lido.cfg.padrao, undefined);
+  });
+
+  it("recusa arquivo que não é do app", () => {
+    assert.throws(() => lerBackup("{}"));
+    assert.throws(() => lerBackup("isto não é json"));
+  });
+
+  it("importar duas vezes não duplica e mantém o que já existia", () => {
+    const atual = { itens: [{ id: "z", tipo: "gasto" }], cfg: {} };
+    const uma = juntarBackup(atual, lerBackup(gerarBackup(estado)));
+    const duas = juntarBackup(uma, lerBackup(gerarBackup(estado)));
+    assert.equal(uma.itens.length, 5);
+    assert.deepEqual(duas, uma);
   });
 });
